@@ -385,6 +385,9 @@ function DietFilter({ selected, onToggle }: { selected: Diet[]; onToggle: (diet:
   );
 }
 
+// How many "uses your ..." chips a recipe card shows before "+N more"
+const MAX_CHIPS = 4;
+
 function RecipeCard({ recipe, onHide }: { recipe: RankedRecipe; onHide?: () => void }) {
   // Week 10: you already have every ingredient, so make this card stand out
   const readyToCook = isReadyToCook(recipe);
@@ -410,7 +413,8 @@ function RecipeCard({ recipe, onHide }: { recipe: RankedRecipe; onHide?: () => v
             {recipe.name}
           </ThemedText>
           <View style={styles.chips}>
-            {recipe.matchedIngredients.map((ing) => (
+            {/* The most urgent few (already sorted soonest first), so long recipes don't fill the card */}
+            {recipe.matchedIngredients.slice(0, MAX_CHIPS).map((ing) => (
               <ThemedText
                 key={ing.name}
                 type="small"
@@ -418,6 +422,11 @@ function RecipeCard({ recipe, onHide }: { recipe: RankedRecipe; onHide?: () => v
                 {capitalize(ing.name)} · {expiryLabel(ing.daysLeft)}
               </ThemedText>
             ))}
+            {recipe.matchedIngredients.length > MAX_CHIPS && (
+              <ThemedText type="small" themeColor="textSecondary" style={[styles.chip, styles.moreChip]}>
+                +{recipe.matchedIngredients.length - MAX_CHIPS} more
+              </ThemedText>
+            )}
           </View>
           {readyToCook ? (
             <ThemedText type="smallBold" style={styles.readyText}>
@@ -635,6 +644,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     paddingVertical: 1,
     fontSize: 12,
+  },
+  moreChip: {
+    borderColor: 'rgba(128, 128, 128, 0.5)',
   },
   message: {
     marginTop: Spacing.five,

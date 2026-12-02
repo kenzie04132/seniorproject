@@ -7,7 +7,7 @@
 //
 // Plain logic with no internet calls, so it is easy to unit test in Week 11.
 
-import { byBestMatch, MatchedIngredient, pantryHas, RankedRecipe, scoreRecipe } from "./matching";
+import { byBestMatch, pantryMatches, RankedRecipe, scoreRecipe } from "./matching";
 import type { RecipeDetails } from "./recipes";
 
 type SimpleMeal = Omit<RecipeDetails, "thumbnail" | "area" | "category" | "youtube" | "source"> & {
@@ -267,19 +267,16 @@ export function simpleMealDetails(id: string): RecipeDetails | null {
 // `soonest` is the pantry's usable food: ingredient name -> days until it expires.
 export function rankOwnRecipes(
   recipes: { id: string; name: string; emoji: string; ingredients: { name: string }[]; steps: string[] }[],
-  soonest: Map<string, number | null>
+  soonest: Map<string, number | null>,
 ): RankedRecipe[] {
   const pantryNames = [...soonest.keys()];
   return recipes
     .map((recipe) => {
       // Which pantry items this recipe uses up, and how soon each expires
-      const matched: MatchedIngredient[] = [];
-      for (const ing of recipe.ingredients) {
-        const pantryName = pantryNames.find((name) => pantryHas(ing.name, [name]));
-        if (pantryName && !matched.some((m) => m.name === pantryName)) {
-          matched.push({ name: pantryName, daysLeft: soonest.get(pantryName) ?? null });
-        }
-      }
+      const matched = pantryMatches(
+        recipe.ingredients.map((ing) => ing.name),
+        soonest,
+      );
       const words = recipe.steps.join(" ").split(/\s+/).filter(Boolean).length;
       return scoreRecipe(
         { id: recipe.id, name: recipe.name, thumbnail: "", emoji: recipe.emoji },
@@ -287,7 +284,7 @@ export function rankOwnRecipes(
         recipe.ingredients.map((ing) => ing.name),
         pantryNames,
         null,
-        words
+        words,
       );
     })
     .sort((a, b) => Number(isReadyToCook(b)) - Number(isReadyToCook(a)) || byBestMatch(a, b));

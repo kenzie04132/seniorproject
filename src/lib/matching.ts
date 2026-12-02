@@ -72,9 +72,17 @@ export function urgencyPoints(daysLeft: number | null) {
   return 1;
 }
 
-// "  Tomatoes " -> "tomato", "Chicken Breasts" -> "chicken breast"
+// Describing words recipes put in front of an ingredient that don't change what it is,
+// so "Lean Minced Beef" still matches "Minced Beef" in the pantry
+const DESCRIBING_WORDS = new Set([
+  "lean", "fresh", "large", "small", "medium", "extra", "virgin", "boneless", "skinless",
+  "organic", "ripe", "raw", "whole", "free-range", "unsalted",
+]);
+
+// "  Tomatoes " -> "tomato", "Chicken Breasts" -> "chicken breast", "Lean Minced Beef" -> "minced beef"
 export function simplifyName(name: string) {
   const words = name.toLowerCase().trim().split(/\s+/);
+  while (words.length > 1 && DESCRIBING_WORDS.has(words[0])) words.shift();
   const last = words.pop() ?? "";
   let single = last;
   if (last.endsWith("oes")) single = last.slice(0, -2); // tomatoes -> tomato
@@ -108,6 +116,21 @@ export function pantryHas(recipeIngredient: string, pantryNames: string[]) {
   return pantryNames.some((name) => containsWords(simplifyName(name), wanted));
 }
 
+// Every pantry item a recipe uses, with how soon each expires.
+// `soonest` is the pantry's usable food: ingredient name -> days until it expires.
+// Each pantry item is listed once, even if the recipe mentions it twice.
+export function pantryMatches(recipeIngredients: string[], soonest: Map<string, number | null>): MatchedIngredient[] {
+  const pantryNames = [...soonest.keys()];
+  const matched: MatchedIngredient[] = [];
+  for (const ing of recipeIngredients) {
+    const pantryName = pantryNames.find((name) => pantryHas(ing, [name]));
+    if (pantryName && !matched.some((m) => m.name === pantryName)) {
+      matched.push({ name: pantryName, daysLeft: soonest.get(pantryName) ?? null });
+    }
+  }
+  return matched;
+}
+
 // Score one recipe. `recipeIngredients` is the recipe's full ingredient list.
 export function scoreRecipe(
   recipe: { id: string; name: string; thumbnail: string; emoji?: string },
@@ -116,7 +139,7 @@ export function scoreRecipe(
   pantryNames: string[],
   preferredArea: string | null = null,
   instructionWords = 0,
-  ingredientsKnown = true
+  ingredientsKnown = true,
 ): RankedRecipe {
   const counted = recipeIngredients.filter((ing) => !STAPLES.has(simplifyName(ing)));
   const missingIngredients = counted.filter((ing) => !pantryHas(ing, pantryNames));
@@ -130,9 +153,7 @@ export function scoreRecipe(
   return {
     ...recipe,
     // Show the most urgent pantry items first on the card
-    matchedIngredients: [...matchedIngredients].sort(
-      (a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity)
-    ),
+    matchedIngredients: [...matchedIngredients].sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity)),
     haveCount,
     totalCount,
     missingIngredients,

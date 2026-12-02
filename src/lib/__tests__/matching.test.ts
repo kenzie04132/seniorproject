@@ -5,6 +5,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   byBestMatch,
   pantryHas,
+  pantryMatches,
   recipeDifficulty,
   scoreRecipe,
   simplifyName,
@@ -40,6 +41,12 @@ describe("simplifyName", () => {
     expect(simplifyName("Eggs")).toBe("egg");
   });
 
+  it("drops describing words like lean or fresh at the start", () => {
+    expect(simplifyName("Lean Minced Beef")).toBe("minced beef");
+    expect(simplifyName("Extra Virgin Olive Oil")).toBe("olive oil");
+    expect(simplifyName("Fresh")).toBe("fresh"); // a one-word name is kept
+  });
+
   it("leaves words ending in ss alone", () => {
     expect(simplifyName("Watercress")).toBe("watercress");
   });
@@ -68,6 +75,10 @@ describe("pantryHas", () => {
 
   it("does not count a less specific pantry item", () => {
     expect(pantryHas("Chicken Stock", ["chicken"])).toBe(false);
+  });
+
+  it("matches when the recipe adds a describing word", () => {
+    expect(pantryHas("Lean Minced Beef", ["Minced Beef"])).toBe(true);
   });
 
   it("ignores plurals and capital letters", () => {
@@ -158,5 +169,32 @@ describe("byBestMatch", () => {
       byBestMatch
     );
     expect(sorted.map((r) => r.name)).toEqual(["Omelette", "Beef Tacos", "Zucchini Bake"]);
+  });
+});
+
+describe("pantryMatches", () => {
+  const soonest = new Map<string, number | null>([
+    ["chicken breast", 0],
+    ["minced beef", 3],
+    ["onion", 30],
+    ["rice", null],
+  ]);
+
+  it("finds every pantry item the recipe uses, with how soon it expires", () => {
+    expect(pantryMatches(["Minced Beef", "Onions", "Spaghetti", "Garlic"], soonest)).toEqual([
+      { name: "minced beef", daysLeft: 3 },
+      { name: "onion", daysLeft: 30 },
+    ]);
+  });
+
+  it("lists each pantry item once even if the recipe mentions it twice", () => {
+    expect(pantryMatches(["Chicken", "Chicken Breast", "Rice"], soonest)).toEqual([
+      { name: "chicken breast", daysLeft: 0 },
+      { name: "rice", daysLeft: null },
+    ]);
+  });
+
+  it("returns nothing when the recipe uses none of the pantry", () => {
+    expect(pantryMatches(["Tofu", "Soy Sauce"], soonest)).toEqual([]);
   });
 });

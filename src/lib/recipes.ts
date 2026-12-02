@@ -2,7 +2,15 @@ import { useEffect, useState } from "react";
 
 import { PantryItem } from "@/types/models";
 import { friendlyError } from "./errors";
-import { byBestMatch, MatchedIngredient, RankedRecipe, scoreRecipe, toMealDbName, urgencyPoints } from "./matching";
+import {
+  byBestMatch,
+  MatchedIngredient,
+  pantryMatches,
+  RankedRecipe,
+  scoreRecipe,
+  toMealDbName,
+  urgencyPoints,
+} from "./matching";
 import { cachedJson } from "./offline";
 import { daysUntil } from "./pantry";
 import { RecipePreferences } from "./preferences";
@@ -140,10 +148,7 @@ export async function usablePantryIngredients(items: PantryItem[]) {
   return soonest;
 }
 
-export async function searchRecipesForPantry(
-  items: PantryItem[],
-  prefs: RecipePreferences
-): Promise<RankedRecipe[]> {
+export async function searchRecipesForPantry(items: PantryItem[], prefs: RecipePreferences): Promise<RankedRecipe[]> {
   const areaOf = await recipeAreas(prefs.preferredAreas);
   const hidden = new Set(prefs.hiddenRecipeIds);
 
@@ -172,15 +177,14 @@ export async function searchRecipesForPantry(
 
   // First pass: keep the best few candidates, so we only look up full details for those.
   // Recipes from the user's region go first, then the ones with the most urgency points.
-  const urgency = (matched: MatchedIngredient[]) =>
-    matched.reduce((sum, ing) => sum + urgencyPoints(ing.daysLeft), 0);
+  const urgency = (matched: MatchedIngredient[]) => matched.reduce((sum, ing) => sum + urgencyPoints(ing.daysLeft), 0);
   const inArea = (meal: MealSummary) => Number(areaOf.has(meal.idMeal));
   const shortlist = [...candidates.values()]
     .sort(
       (a, b) =>
         inArea(b.meal) - inArea(a.meal) ||
         urgency(b.matched) - urgency(a.matched) ||
-        b.matched.length - a.matched.length
+        b.matched.length - a.matched.length,
     )
     .slice(0, MAX_RESULTS);
 
@@ -195,17 +199,22 @@ export async function searchRecipesForPantry(
         // If the details still don't load, score it using only what we matched,
         // and mark it so the app doesn't claim "you have all the ingredients"
         const ingredients = details ? details.ingredients.map((ing) => ing.name) : matched.map((m) => m.name);
+        // Once we have the full recipe, give urgency points for EVERY pantry item it uses,
+        // not just the ones we searched for (only the 10 soonest-expiring are searched).
+        // Without this, a recipe could use your beef that expires in 3 days and get no points for it.
+        const used = details ? pantryMatches(ingredients, soonest) : [];
+        const allMatched = [...matched, ...used.filter((u) => !matched.some((m) => m.name === u.name))];
         const instructionWords = details ? details.steps.join(" ").split(/\s+/).length : 0;
         return scoreRecipe(
           { id: meal.idMeal, name: meal.strMeal, thumbnail: meal.strMealThumb },
-          matched,
+          allMatched,
           ingredients,
           pantryNames,
           areaOf.get(meal.idMeal) ?? null,
           instructionWords,
-          !!details
+          !!details,
         );
-      })
+      }),
     );
     ranked.push(...scored);
   }
