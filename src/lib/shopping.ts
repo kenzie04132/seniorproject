@@ -14,6 +14,7 @@ import { pantryCol, shoppingCol } from "./collections";
 import { friendlyError } from "./errors";
 import { db } from "./firebase";
 import { saveChange } from "./offline";
+import { capitalize } from "./pantry";
 import { guessCategory, listKey, planAddToList, RecipeIngredient } from "./shopping-logic";
 
 // ---------- Reading the list ----------
@@ -50,7 +51,7 @@ export function useShoppingList(uid: string | undefined) {
 // use amounts like "2 cups" that don't fit a single number; the amount is kept in `measure`.
 function newRow(name: string, measure: string, recipe: { id: string; name: string } | null) {
   return {
-    name: name.trim(),
+    name: capitalize(name.trim()),
     normalizedName: listKey(name),
     quantity: 1,
     unit: "count",
@@ -133,9 +134,9 @@ export async function moveCheckedToPantry(uid: string, items: ShoppingListItem[]
   const batch = writeBatch(db);
   for (const item of checked) {
     const pantryRef = doc(pantryCol(uid)); // Firestore makes the new id here
-    moved.push({ id: pantryRef.id, name: item.name });
+    moved.push({ id: pantryRef.id, name: capitalize(item.name.trim()) });
     batch.set(pantryRef, {
-      name: item.name,
+      name: capitalize(item.name.trim()),
       normalizedName: item.name.trim().toLowerCase(), // same rule as the pantry form
       quantity: 1,
       unit: "count",

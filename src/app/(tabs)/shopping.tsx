@@ -258,7 +258,7 @@ function ListRow({ item, onToggle, onDelete }: { item: ShoppingListItem; onToggl
         </View>
         <View style={styles.rowText}>
           <ThemedText type="smallBold" style={[styles.itemName, item.checked && styles.checkedText]}>
-            {item.name}
+            {capitalize(item.name)}
           </ThemedText>
           {details !== '' && (
             <ThemedText type="small" themeColor="textSecondary">
