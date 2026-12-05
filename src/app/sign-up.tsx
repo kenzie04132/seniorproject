@@ -34,7 +34,6 @@ export default function SignUpScreen() {
       const displayName = name.trim() || null;
       if (displayName) await updateProfile(user, { displayName });
 
-      // Create the users/{uid} profile document from the Week 3 schema
       await setDoc(userDoc(user.uid), {
         uid: user.uid,
         email: user.email,

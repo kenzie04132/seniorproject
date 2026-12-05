@@ -27,7 +27,6 @@ export default function SignInScreen() {
     setSubmitting(true);
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
-      // No navigation needed: the root layout sends signed-in users to the app
     } catch (e) {
       setError(friendlyAuthError(e));
     } finally {

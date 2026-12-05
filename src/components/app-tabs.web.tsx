@@ -30,7 +30,6 @@ export default function AppTabs() {
 export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      {/* The open tab is green, like the selected filter chips */}
       <ThemedView type="backgroundElement" style={[styles.tabButtonView, isFocused && styles.tabSelected]}>
         <ThemedText
           type="small"

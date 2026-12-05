@@ -5,7 +5,7 @@ import { auth } from "./firebase";
 
 type AuthState = {
   user: User | null;
-  loading: boolean; // true until Firebase tells us whether someone is signed in
+  loading: boolean;
 };
 
 const AuthContext = createContext<AuthState>({ user: null, loading: true });
@@ -15,7 +15,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Runs on startup and every time the user signs in or out
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setLoading(false);
@@ -30,7 +29,6 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-// Turns Firebase error codes into messages a user can understand
 export function friendlyAuthError(error: unknown): string {
   const code = (error as { code?: string })?.code ?? "";
   switch (code) {

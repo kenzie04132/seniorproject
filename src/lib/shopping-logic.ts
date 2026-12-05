@@ -1,23 +1,8 @@
-// ---------- Smart shopping list logic (Week 10) ----------
-//
-// Plain logic with no internet or database calls, so it is easy to unit test in Week 11.
-//
-// What makes the list "smart":
-//   1. Open a recipe and tap one button: every ingredient you don't have goes on the list.
-//      Salt, pepper and water are skipped (same rule as the Week 9 matching).
-//   2. No duplicates. If two recipes both need onions, "onion" is on the list once,
-//      with both amounts ("2 + 1 chopped") and both recipe names under it.
-//      Tapping the button twice for the same recipe doesn't add anything again.
-//   3. Each item gets a store section (Produce, Dairy, Meat...) guessed from its name,
-//      so the list is grouped the way you walk through a store.
-//   4. When you're done shopping, checked items move into the pantry in one tap.
-
 import { Category, ShoppingListItem } from "@/types/models";
 import { pantryHas, simplifyName, STAPLES } from "./matching";
 
-export type RecipeIngredient = { name: string; measure: string }; // e.g. { name: "Onion", measure: "2 chopped" }
+export type RecipeIngredient = { name: string; measure: string };
 
-// The recipe ingredients you'd need to buy: not in the pantry, not a staple, no repeats.
 export function missingForRecipe(ingredients: RecipeIngredient[], pantryNames: string[]): RecipeIngredient[] {
   const seen = new Set<string>();
   const missing: RecipeIngredient[] = [];
@@ -30,23 +15,18 @@ export function missingForRecipe(ingredients: RecipeIngredient[], pantryNames: s
   return missing;
 }
 
-// The name used to spot duplicates: "Onions " and "onion" are the same item.
 export function listKey(name: string) {
   return simplifyName(name);
 }
 
-// ---------- Planning what to write ----------
-
 type ListRow = Pick<ShoppingListItem, "id" | "normalizedName" | "checked" | "measure" | "sourceRecipeIds">;
 
 export type AddPlan = {
-  add: RecipeIngredient[]; // brand new rows
-  merge: { id: string; measure: string }[]; // rows already on the list that this recipe also needs
-  alreadyAdded: number; // ingredients this same recipe already put on the list
+  add: RecipeIngredient[];
+  merge: { id: string; measure: string }[];
+  alreadyAdded: number;
 };
 
-// Work out what adding one recipe's missing ingredients should do to the list.
-// Only unchecked rows count: if you already bought (checked) onions, a new row is added.
 export function planAddToList(missing: RecipeIngredient[], recipeId: string, list: ListRow[]): AddPlan {
   const open = new Map(list.filter((row) => !row.checked).map((row) => [row.normalizedName, row]));
   const plan: AddPlan = { add: [], merge: [], alreadyAdded: 0 };
@@ -59,16 +39,10 @@ export function planAddToList(missing: RecipeIngredient[], recipeId: string, lis
   return plan;
 }
 
-// "2 cups" + "1 tbsp" -> "2 cups + 1 tbsp". Blank amounts are skipped.
 export function combineMeasures(a: string, b: string) {
   return [a.trim(), b.trim()].filter(Boolean).join(" + ");
 }
 
-// ---------- Store sections ----------
-
-// Words that hint at a store section. A word matches the start of a word in the item,
-// so "tomato" matches "Cherry Tomatoes". When several match, the longest wins,
-// so "Coconut Milk" is Canned (not Dairy) and "Black Pepper" is Spices (not Produce).
 const SECTION_WORDS: Record<Category, string[]> = {
   produce: [
     "onion", "garlic", "tomato", "potato", "carrot", "pepper", "lettuce", "spinach", "lemon", "lime",
@@ -121,17 +95,12 @@ export function guessCategory(name: string): Category {
   return best;
 }
 
-// ---------- Showing the list ----------
-
-// The order you'd walk through a typical store
 export const STORE_ORDER: Category[] = [
   "produce", "meat", "dairy", "grains", "canned", "frozen", "spices", "beverages", "other",
 ];
 
 export type ListSection = { title: string; data: ShoppingListItem[] };
 
-// Unchecked items grouped by store section (A-Z inside each),
-// then everything already checked off in one "In your cart" section at the bottom.
 export function groupForDisplay(items: ShoppingListItem[], sectionTitle: (c: Category) => string): ListSection[] {
   const byName = (a: ShoppingListItem, b: ShoppingListItem) => a.name.localeCompare(b.name);
   const sections: ListSection[] = STORE_ORDER.map((category) => ({

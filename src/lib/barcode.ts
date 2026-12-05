@@ -14,7 +14,7 @@ const CATEGORY_KEYWORDS: [string, Category][] = [
   ["juice", "beverages"],
   ["sodas", "beverages"],
   ["coffee", "beverages"],
-  ["dair", "dairy"], // dairy, dairies
+  ["dair", "dairy"],
   ["milk", "dairy"],
   ["cheese", "dairy"],
   ["yogurt", "dairy"],

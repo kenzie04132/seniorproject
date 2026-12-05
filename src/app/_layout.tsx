@@ -23,15 +23,12 @@ export default function RootLayout() {
 function RootNavigator() {
   const { user, loading } = useAuth();
 
-  // Wait until Firebase knows whether someone is signed in
   if (loading) return null;
 
   return (
     <View style={{ flex: 1 }}>
-      {/* "You're offline" strip, only while signed in and without internet */}
       {user && <OfflineBanner />}
       <Stack screenOptions={{ headerShown: false }}>
-        {/* Only signed-in users can reach the main app */}
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="item-form" options={{ presentation: 'modal' }} />
@@ -39,7 +36,6 @@ function RootNavigator() {
           <Stack.Screen name="my-recipe-form" options={{ presentation: 'modal' }} />
         </Stack.Protected>
 
-        {/* Only signed-out users can reach the login screens */}
         <Stack.Protected guard={!user}>
           <Stack.Screen name="sign-in" />
           <Stack.Screen name="sign-up" />

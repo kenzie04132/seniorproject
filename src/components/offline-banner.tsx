@@ -3,8 +3,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useOnline } from "@/lib/offline";
 
-// A yellow strip across the top while there's no internet (Week 11 offline cache).
-// It disappears by itself when the internet comes back.
 export function OfflineBanner() {
   const online = useOnline();
   const insets = useSafeAreaInsets();

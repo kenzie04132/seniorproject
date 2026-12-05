@@ -24,8 +24,6 @@ import { RankedRecipe, usablePantryIngredients, useRecipeMatches } from '@/lib/r
 import { MY_RECIPE_EMOJI, toScreenId, useMyRecipes } from '@/lib/my-recipes';
 import { isReadyToCook, rankOwnRecipes, rankSimpleMeals } from '@/lib/simple-meals';
 
-// The filter chips: TheMealDB difficulties, plus the built-in super easy meals
-// and the user's own recipes (Week 10)
 type RecipeView = Difficulty | 'Any' | 'Super easy' | 'Mine';
 
 export default function RecipesScreen() {
@@ -35,22 +33,17 @@ export default function RecipesScreen() {
   const { prefs, loading: prefsLoading } = useRecipePreferences(user?.uid);
   const { recipes, loading, error, retry } = useRecipeMatches(pantry.items, prefs, pantry.loading || prefsLoading);
 
-  // Hide a recipe right away, without waiting for the search to run again
   const hidden = new Set(prefs.hiddenRecipeIds);
   const [difficulty, setDifficulty] = useState<RecipeView>('Any');
   const notHidden = recipes.filter(
     (recipe) => !hidden.has(recipe.id) && (difficulty === 'Any' || recipe.difficulty === difficulty),
   );
 
-  // Week 11: dietary filters. If the full recipe didn't load we can't check its
-  // ingredients, so leave it out while a diet is picked.
   const diets = prefs.dietaryPreferences;
   const fitsDiet = (recipe: RankedRecipe) =>
     diets.length === 0 || (recipe.ingredientsKnown && fitsDiets(recipe.ingredients, diets));
   const visible = notHidden.filter(fitsDiet);
 
-  // Week 10: built-in super easy meals and the user's own recipes,
-  // ranked against the pantry the same way (no TheMealDB needed)
   const myRecipes = useMyRecipes(user?.uid);
   const [soonest, setSoonest] = useState<Map<string, number | null>>(new Map());
   useEffect(() => {
@@ -65,11 +58,8 @@ export default function RecipesScreen() {
   const ownView = difficulty === 'Super easy' || difficulty === 'Mine';
   const beforeDiet = difficulty === 'Super easy' ? allSimpleMeals : difficulty === 'Mine' ? allMine : notHidden;
   const listData = ownView ? beforeDiet.filter(fitsDiet) : visible;
-  // True when there were recipes, but none fit the picked diets
   const dietHidAll = diets.length > 0 && beforeDiet.length > 0 && listData.length === 0;
 
-  // Only show the full-screen spinner the first time. After that, keep the old list
-  // on screen while new results load, so hiding a recipe doesn't make the list flash.
   const firstLoad = (loading && recipes.length === 0) || pantry.loading || prefsLoading;
 
   return (
@@ -113,7 +103,6 @@ export default function RecipesScreen() {
             data={listData}
             keyExtractor={(recipe) => recipe.id}
             renderItem={({ item }) => (
-              // Only TheMealDB recipes can be hidden with "Not interested"
               <RecipeCard recipe={item} onHide={ownView ? undefined : () => hideRecipe(uid, item.id)} />
             )}
             ListHeaderComponent={
@@ -131,7 +120,6 @@ export default function RecipesScreen() {
                   </Pressable>
                 )}
                 {!ownView &&
-                // Explain when the picked region has no recipes that use this pantry's food
                 prefs.preferredAreas.length > 0 &&
                 !loading &&
                 visible.length > 0 &&
@@ -179,8 +167,6 @@ export default function RecipesScreen() {
 
 type RegionRow = { kind: 'heading'; title: string } | { kind: 'any' } | { kind: 'area'; area: string };
 
-// A "Regions: Any ▾" button. Tapping it opens a list where the user ticks the regions they like.
-// Popular regions are listed first, then all the others A-Z. Choices save as soon as they're tapped.
 function RegionPicker({
   selected,
   onToggle,
@@ -196,7 +182,7 @@ function RegionPicker({
   useEffect(() => {
     loadAreas()
       .then(setAreas)
-      .catch(() => setAreas(null)); // no internet: just don't show the region button
+      .catch(() => setAreas(null));
   }, []);
 
   if (!areas) return null;
@@ -209,7 +195,6 @@ function RegionPicker({
     ...areas.others.map((area) => ({ kind: 'area' as const, area })),
   ];
 
-  // "Any", "Italian", or "Italian +2"
   const label =
     selected.length === 0 ? 'Any' : selected.length === 1 ? selected[0] : `${selected[0]} +${selected.length - 1}`;
   const hasSelection = selected.length > 0;
@@ -227,9 +212,7 @@ function RegionPicker({
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        {/* Tapping the dark background closes the list */}
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          {/* Taps inside the list itself don't close it */}
           <Pressable style={styles.sheetArea} onPress={(event) => event.stopPropagation()}>
             <ThemedView style={styles.sheet}>
               <ThemedText type="smallBold" style={styles.sheetTitle}>
@@ -273,9 +256,6 @@ function RegionPicker({
   );
 }
 
-// A "Label: Choice ▾" button that opens a list, styled like the Regions button.
-// single: tapping an option picks it and closes the list (Difficulty).
-// multi: options tick on and off, then the user taps Done (Diet).
 function FilterDropdown<T extends string>({
   label,
   title,
@@ -284,19 +264,16 @@ function FilterDropdown<T extends string>({
   onPress,
   multi = false,
 }: {
-  label: string; // e.g. "Diet"
-  title: string; // shown at the top of the list
+  label: string;
+  title: string;
   options: { value: T; label: string }[];
   selected: T[];
   onPress: (value: T) => void;
   multi?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  // Highlight the button green when it's filtering something
-  // (for single choice, the first option means "no filter")
   const active = multi ? selected.length > 0 : selected[0] !== options[0].value;
   const names = options.filter((o) => selected.includes(o.value)).map((o) => o.label);
-  // "Any", "Vegan", or "Vegan +1"
   const summary = !active ? 'Any' : names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
 
   return (
@@ -348,7 +325,6 @@ function FilterDropdown<T extends string>({
   );
 }
 
-// Any / Super easy / Easy / Medium / Hard / Added by me: pick one
 const DIFFICULTY_OPTIONS: { value: RecipeView; label: string }[] = [
   { value: 'Any', label: 'Any difficulty' },
   { value: 'Super easy', label: 'Super easy' },
@@ -370,8 +346,6 @@ function DifficultyFilter({ selected, onSelect }: { selected: RecipeView; onSele
   );
 }
 
-// Vegetarian / Vegan / Gluten-free / Dairy-free: tick any number of them.
-// Choices are saved to the user's profile, so they stay on next time.
 function DietFilter({ selected, onToggle }: { selected: Diet[]; onToggle: (diet: Diet, on: boolean) => void }) {
   return (
     <FilterDropdown
@@ -385,15 +359,12 @@ function DietFilter({ selected, onToggle }: { selected: Diet[]; onToggle: (diet:
   );
 }
 
-// How many "uses your ..." chips a recipe card shows before "+N more"
 const MAX_CHIPS = 4;
 
 function RecipeCard({ recipe, onHide }: { recipe: RankedRecipe; onHide?: () => void }) {
-  // Week 10: you already have every ingredient, so make this card stand out
   const readyToCook = isReadyToCook(recipe);
 
   return (
-    // Tap anywhere on the card to open the full recipe
     <Pressable onPress={() => router.push({ pathname: '/recipe', params: { id: recipe.id } })}>
       <ThemedView type="backgroundElement" style={[styles.card, readyToCook && styles.readyCard]}>
         {recipe.emoji ? (
@@ -413,7 +384,6 @@ function RecipeCard({ recipe, onHide }: { recipe: RankedRecipe; onHide?: () => v
             {recipe.name}
           </ThemedText>
           <View style={styles.chips}>
-            {/* The most urgent few (already sorted soonest first), so long recipes don't fill the card */}
             {recipe.matchedIngredients.slice(0, MAX_CHIPS).map((ing) => (
               <ThemedText
                 key={ing.name}
@@ -437,7 +407,6 @@ function RecipeCard({ recipe, onHide }: { recipe: RankedRecipe; onHide?: () => v
               {recipe.difficulty} · You have {recipe.haveCount} of {recipe.totalCount} ingredients
             </ThemedText>
           ) : (
-            // The full recipe didn't load, so we only know which of your items it uses
             <ThemedText type="small" themeColor="textSecondary">
               Uses {recipe.matchedIngredients.length} of your items · tap to see the full recipe
             </ThemedText>
@@ -469,7 +438,6 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: MaxContentWidth,
-    // On web the tab bar sits at the top of the page, so leave room for it
     paddingTop: Platform.OS === 'web' ? Spacing.six + Spacing.three : 0,
   },
   header: {
@@ -603,7 +571,6 @@ const styles = StyleSheet.create({
     fontSize: 36,
     lineHeight: 44,
   },
-  // Green outline and tint for recipes you can make right now
   readyCard: {
     borderWidth: 2,
     borderColor: '#2e7d32',

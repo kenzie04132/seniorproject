@@ -17,8 +17,6 @@ import { getRecipeDetails, RecipeDetails, usablePantryIngredients } from '@/lib/
 import { addMissingToList, useShoppingList } from '@/lib/shopping';
 import { listKey, missingForRecipe, planAddToList } from '@/lib/shopping-logic';
 
-// The full recipe: ingredients (marked if you have them) and step-by-step instructions.
-// Opened by tapping a recipe on the Recipes tab: /recipe?id=52772
 export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -27,13 +25,12 @@ export default function RecipeScreen() {
 
   const [apiRecipe, setApiRecipe] = useState<RecipeDetails | null>(null);
   const [pantryNames, setPantryNames] = useState<string[]>([]);
-  const [pantryReady, setPantryReady] = useState(false); // true once we know what's in the pantry
+  const [pantryReady, setPantryReady] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addMessage, setAddMessage] = useState('');
   const [apiLoading, setApiLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
-  // TheMealDB recipes and built-in easy meals
   const mine = !!id && isMyRecipe(id);
   useEffect(() => {
     if (!id || mine) return;
@@ -46,7 +43,6 @@ export default function RecipeScreen() {
       .finally(() => setApiLoading(false));
   }, [id, mine]);
 
-  // The user's own recipes come from Firestore, live, so edits show up right away
   const myRecipes = useMyRecipes(user?.uid);
   const myRecipe = mine ? myRecipes.recipes.find((r) => r.id === toFirestoreId(id)) : undefined;
 
@@ -71,7 +67,6 @@ export default function RecipeScreen() {
     ]);
   }
 
-  // Which ingredients are already in the pantry (expired food doesn't count)
   useEffect(() => {
     if (pantry.loading) return;
     usablePantryIngredients(pantry.items).then((names) => {
@@ -80,10 +75,8 @@ export default function RecipeScreen() {
     });
   }, [pantry.items, pantry.loading]);
 
-  // Week 10: what you'd need to buy, and which of those are already on the shopping list
   const missing = recipe ? missingForRecipe(recipe.ingredients, pantryNames) : [];
   const onList = new Set(shopping.items.filter((item) => !item.checked).map((item) => item.normalizedName));
-  // How many of them tapping the button would add (or update), using the same rules as the button
   const plan = planAddToList(missing, recipe?.id ?? '', shopping.items);
   const toAdd = plan.add.length + plan.merge.length;
 
@@ -105,7 +98,6 @@ export default function RecipeScreen() {
     }
   }
 
-  // Go back to the Recipes tab (or open it, if this page was loaded directly)
   const close = () => (router.canGoBack() ? router.back() : router.replace('/recipes'));
 
   return (
@@ -138,7 +130,6 @@ export default function RecipeScreen() {
             {recipe.thumbnail ? (
               <Image source={{ uri: recipe.thumbnail }} style={styles.photo} />
             ) : (
-              // Super easy meals have an emoji instead of a photo
               <ThemedView type="backgroundElement" style={[styles.photo, styles.emojiPhoto]}>
                 <ThemedText style={styles.emoji}>{recipe.emoji ?? '🍽️'}</ThemedText>
               </ThemedView>
@@ -148,7 +139,6 @@ export default function RecipeScreen() {
               {[recipe.area, recipe.category].filter(Boolean).join(' · ')}
             </ThemedText>
 
-            {/* Week 10: one tap puts everything you're missing on the shopping list */}
             {pantryReady && !shopping.loading && (
               <View style={styles.shoppingBox}>
                 {missing.length === 0 ? (
@@ -252,7 +242,6 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: MaxContentWidth / 2,
-    // On web the tab bar sits at the top of the page, so leave room for it
     paddingTop: Platform.OS === 'web' ? Spacing.three : 0,
   },
   header: {

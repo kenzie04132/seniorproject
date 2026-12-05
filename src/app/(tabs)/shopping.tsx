@@ -33,14 +33,12 @@ export default function ShoppingScreen() {
   const [newName, setNewName] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  // Items just moved to the pantry; while set, the "Add expiration dates now?" prompt shows
   const [movedItems, setMovedItems] = useState<{ id: string; name: string }[] | null>(null);
 
   const sections = groupForDisplay(items, categoryLabel);
   const toBuy = items.filter((item) => !item.checked).length;
   const checkedCount = items.length - toBuy;
 
-  // Expired pantry food that isn't on the list yet: probably time to buy more
   const onList = new Set(items.filter((item) => !item.checked).map((item) => item.normalizedName));
   const suggestions = pantry.items
     .filter((item) => {
@@ -49,7 +47,6 @@ export default function ShoppingScreen() {
     })
     .slice(0, 5);
 
-  // Run a save, show a short message, and catch errors (e.g. no internet)
   async function run(action: () => Promise<string>) {
     setBusy(true);
     setMessage('');
@@ -72,7 +69,6 @@ export default function ShoppingScreen() {
     });
   }
 
-  // Ask first, since this can't be undone
   function handleClearAll() {
     const question = `Remove all ${items.length} items from your shopping list?`;
     const clear = () =>
@@ -204,7 +200,7 @@ export default function ShoppingScreen() {
                     onPress={() =>
                       run(async () => {
                         const moved = await moveCheckedToPantry(uid, items);
-                        setMovedItems(moved); // opens the "Add expiration dates now?" prompt
+                        setMovedItems(moved);
                         return '';
                       })
                     }>
@@ -244,7 +240,6 @@ export default function ShoppingScreen() {
   );
 }
 
-// One item: tap the circle (or the name) to check it off, tap ✕ to remove it
 function ListRow({ item, onToggle, onDelete }: { item: ShoppingListItem; onToggle: () => void; onDelete: () => void }) {
   const details = [item.measure, item.sourceRecipeNames?.length ? `for ${item.sourceRecipeNames.join(', ')}` : '']
     .filter(Boolean)
@@ -283,7 +278,6 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: MaxContentWidth,
-    // On web the tab bar sits at the top of the page, so leave room for it
     paddingTop: Platform.OS === 'web' ? Spacing.six + Spacing.three : 0,
   },
   header: {
