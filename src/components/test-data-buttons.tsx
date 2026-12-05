@@ -7,8 +7,6 @@ import { useAuth } from '@/lib/auth-context';
 import { friendlyError } from '@/lib/errors';
 import { clearPantry, loadTestPantry } from '@/lib/test-data';
 
-// Two small buttons for testing. They only show while running with `npx expo start`
-// (__DEV__ is true), never in the final build.
 export function TestDataButtons() {
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);

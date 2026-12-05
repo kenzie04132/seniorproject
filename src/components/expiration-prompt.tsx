@@ -11,7 +11,6 @@ import { friendlyError } from '@/lib/errors';
 
 type MovedItem = { id: string; name: string };
 
-// Shortcuts so users don't have to type a whole date
 const QUICK_PICKS = [
   { label: '3 days', days: 3 },
   { label: '1 week', days: 7 },
@@ -24,10 +23,6 @@ function dateInDays(days: number) {
   return formatDateInput(Timestamp.fromDate(date));
 }
 
-// Pops up after "Done shopping: move to pantry".
-// First asks "Add expiration dates now?" -> Later closes it,
-// "Add dates now" shows a date box for each item that was just moved.
-// `items` is null when the prompt is closed.
 export function ExpirationPrompt({
   uid,
   items,
@@ -43,7 +38,6 @@ export function ExpirationPrompt({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Start fresh every time the prompt opens
   useEffect(() => {
     if (items) {
       setStep('ask');
@@ -57,7 +51,6 @@ export function ExpirationPrompt({
   const later = `Moved ${count} ${count === 1 ? 'item' : 'items'} to your pantry. You can add expiration dates later by tapping them on the Pantry tab.`;
 
   async function save() {
-    // Blank boxes are skipped (no date yet). Anything else must be a real date.
     const filled = items!.filter((item) => dates[item.id]?.trim());
     const parsed = filled.map((item) => ({ item, date: parseDateInput(dates[item.id]) }));
     const bad = parsed.find((p) => !p.date);

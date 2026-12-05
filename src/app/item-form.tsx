@@ -44,7 +44,6 @@ export default function ItemFormScreen() {
   const [loading, setLoading] = useState(isEditing);
   const [saving, setSaving] = useState(false);
 
-  // When editing, load the item and fill in the form
   useEffect(() => {
     if (!user || !id) return;
     getPantryItem(user.uid, id)
@@ -105,7 +104,6 @@ export default function ItemFormScreen() {
     }
   }
 
-  // Fill in the name and category from Open Food Facts
   async function handleLookup(code = barcode) {
     if (!code.trim()) return setError('Enter a barcode first.');
     setError('');
@@ -125,7 +123,6 @@ export default function ItemFormScreen() {
     }
   }
 
-  // The camera found a barcode: close it, show the number, and look it up
   function handleScanned(code: string) {
     setScanning(false);
     setBarcode(code);
@@ -144,7 +141,6 @@ export default function ItemFormScreen() {
     }
   }
 
-  // Ask before deleting. Alert doesn't work in a web browser, so use confirm() there.
   function handleDelete() {
     const message = `Remove ${name || 'this item'} from your pantry?`;
     if (Platform.OS === 'web') {
@@ -259,7 +255,6 @@ export default function ItemFormScreen() {
   );
 }
 
-// A row of tappable chips. The selected one is green.
 function ChipRow<T extends string>({
   options,
   selected,
@@ -271,7 +266,7 @@ function ChipRow<T extends string>({
   selected: T;
   onSelect: (value: T) => void;
   capitalizeLabels?: boolean;
-  label?: (value: T) => string; // e.g. "🥬 Produce"
+  label?: (value: T) => string;
 }) {
   return (
     <View style={styles.chipRow}>

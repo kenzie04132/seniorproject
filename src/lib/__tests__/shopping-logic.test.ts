@@ -1,6 +1,3 @@
-// Unit tests for the Week 10 smart shopping list (src/lib/shopping-logic.ts).
-// Run them with:  npm test
-
 import { describe, expect, it } from "@jest/globals";
 import { ShoppingListItem } from "@/types/models";
 import {
@@ -11,7 +8,6 @@ import {
   planAddToList,
 } from "../shopping-logic";
 
-// A shopping list row with sensible defaults, so each test only sets what it cares about
 function item(overrides: Partial<ShoppingListItem>): ShoppingListItem {
   return {
     id: "row",
@@ -113,9 +109,9 @@ describe("guessCategory", () => {
   });
 
   it("uses the longest matching word when several match", () => {
-    expect(guessCategory("Coconut Milk")).toBe("canned"); // not dairy
-    expect(guessCategory("Black Pepper")).toBe("spices"); // not produce
-    expect(guessCategory("Chicken Stock")).toBe("canned"); // not meat
+    expect(guessCategory("Coconut Milk")).toBe("canned");
+    expect(guessCategory("Black Pepper")).toBe("spices");
+    expect(guessCategory("Chicken Stock")).toBe("canned");
   });
 
   it("falls back to other for unknown items", () => {

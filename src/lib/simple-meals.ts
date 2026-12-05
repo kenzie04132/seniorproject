@@ -1,12 +1,3 @@
-// ---------- Super easy meals (Week 10, idea from the Week 12 plan) ----------
-//
-// TheMealDB doesn't have basic college meals like a peanut butter sandwich,
-// so SmartPantry has its own short list. They're ranked with the same
-// Week 9 scoring as TheMealDB recipes, so meals that use food expiring soon
-// (and meals you have everything for) come first.
-//
-// Plain logic with no internet calls, so it is easy to unit test in Week 11.
-
 import { byBestMatch, pantryMatches, RankedRecipe, scoreRecipe } from "./matching";
 import type { RecipeDetails } from "./recipes";
 
@@ -14,7 +5,6 @@ type SimpleMeal = Omit<RecipeDetails, "thumbnail" | "area" | "category" | "youtu
   emoji: string;
 };
 
-// Ids start with "easy-" so the recipe page knows not to ask TheMealDB for them
 export const SIMPLE_MEALS: SimpleMeal[] = [
   {
     id: "easy-pbj",
@@ -246,7 +236,6 @@ export const SIMPLE_MEALS: SimpleMeal[] = [
   },
 ];
 
-// True when the pantry has every ingredient (salt, pepper and water don't count)
 export function isReadyToCook(recipe: RankedRecipe) {
   return recipe.ingredientsKnown && recipe.totalCount > 0 && recipe.haveCount >= recipe.totalCount;
 }
@@ -255,16 +244,12 @@ export function isSimpleMeal(id: string) {
   return id.startsWith("easy-");
 }
 
-// The recipe page's view of a simple meal
 export function simpleMealDetails(id: string): RecipeDetails | null {
   const meal = SIMPLE_MEALS.find((m) => m.id === id);
   if (!meal) return null;
   return { ...meal, thumbnail: "", area: "", category: "Super easy", youtube: null, source: null };
 }
 
-// Score a list of our own recipes (built-in easy meals, or the user's recipes)
-// against the pantry, ready-to-cook first, then best match.
-// `soonest` is the pantry's usable food: ingredient name -> days until it expires.
 export function rankOwnRecipes(
   recipes: { id: string; name: string; emoji: string; ingredients: { name: string }[]; steps: string[] }[],
   soonest: Map<string, number | null>,
@@ -272,7 +257,6 @@ export function rankOwnRecipes(
   const pantryNames = [...soonest.keys()];
   return recipes
     .map((recipe) => {
-      // Which pantry items this recipe uses up, and how soon each expires
       const matched = pantryMatches(
         recipe.ingredients.map((ing) => ing.name),
         soonest,

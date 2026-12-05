@@ -1,6 +1,3 @@
-// Unit tests for the Week 11 friendly error messages (src/lib/errors.ts).
-// Run them with:  npm test
-
 import { describe, expect, it } from "@jest/globals";
 import { friendlyError } from "../errors";
 

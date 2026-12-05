@@ -11,11 +11,9 @@ type Props = {
   onClose: () => void;
 };
 
-// Full-screen camera that reads one product barcode, then hands it back.
 export function BarcodeScanner({ visible, onScanned, onClose }: Props) {
   const [permission, requestPermission] = useCameraPermissions();
 
-  // The camera sees the same barcode many times a second, so only use the first one
   const scanned = useRef(false);
   useEffect(() => {
     if (visible) scanned.current = false;
@@ -48,7 +46,6 @@ export function BarcodeScanner({ visible, onScanned, onClose }: Props) {
           </View>
         )}
 
-        {/* Drawn on top of the camera */}
         <View style={styles.overlay} pointerEvents="box-none">
           <ThemedText style={styles.whiteText}>Point the camera at a barcode</ThemedText>
           <Pressable style={styles.button} onPress={onClose}>

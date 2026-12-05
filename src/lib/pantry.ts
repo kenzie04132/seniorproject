@@ -15,9 +15,6 @@ import { pantryCol } from "./collections";
 import { friendlyError } from "./errors";
 import { saveChange } from "./offline";
 
-// ---------- Create, read, update, delete ----------
-// saveChange: offline, these finish right away instead of waiting for the internet (offline.ts)
-
 export function addPantryItem(uid: string, item: NewPantryItem) {
   return saveChange(
     addDoc(pantryCol(uid), {
@@ -46,8 +43,6 @@ export async function getPantryItem(uid: string, id: string) {
   return snap.exists() ? ({ id: snap.id, ...snap.data() } as PantryItem) : null;
 }
 
-// Live list of the user's pantry, soonest-expiring first.
-// Firestore calls us again every time an item is added, edited, or deleted.
 export function usePantryItems(uid: string | undefined) {
   const [items, setItems] = useState<PantryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,9 +70,6 @@ export function usePantryItems(uid: string | undefined) {
   return { items, loading, error };
 }
 
-// ---------- Sorting and expiration helpers ----------
-
-// Items with a date come first (soonest first). Items with no date go last.
 function bySoonestExpiration(a: PantryItem, b: PantryItem) {
   const aTime = a.expirationDate?.toMillis() ?? Infinity;
   const bTime = b.expirationDate?.toMillis() ?? Infinity;
@@ -91,7 +83,6 @@ function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-// Whole days from today until the item expires (negative = already expired)
 export function daysUntil(expirationDate: Timestamp | null) {
   if (!expirationDate) return null;
   const diff = startOfDay(expirationDate.toDate()).getTime() - startOfDay(new Date()).getTime();
@@ -106,7 +97,6 @@ export function expiryLabel(days: number | null) {
   return `${days} days`;
 }
 
-// Red = 2 days or less, orange = within a week, gray = later or no date
 export function expiryColor(days: number | null) {
   if (days === null) return "#60646c";
   if (days <= 2) return "#d93025";
@@ -114,19 +104,15 @@ export function expiryColor(days: number | null) {
   return "#60646c";
 }
 
-// ---------- Dates typed by the user ----------
-
-// "2026-10-20" -> Timestamp at midnight local time, or null if it isn't a real date
 export function parseDateInput(text: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
   if (!match) return null;
   const [, year, month, day] = match.map(Number);
   const date = new Date(year, month - 1, day);
-  if (date.getMonth() !== month - 1 || date.getDate() !== day) return null; // e.g. 2026-02-31
+  if (date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return Timestamp.fromDate(date);
 }
 
-// Timestamp -> "2026-10-20" (for filling in the edit form)
 export function formatDateInput(timestamp: Timestamp | null) {
   if (!timestamp) return "";
   const d = timestamp.toDate();
@@ -134,8 +120,6 @@ export function formatDateInput(timestamp: Timestamp | null) {
   const day = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${month}-${day}`;
 }
-
-// ---------- Choices shown in the form ----------
 
 export const CATEGORIES: Category[] = [
   "produce", "dairy", "meat", "grains", "canned", "frozen", "spices", "beverages", "other",
@@ -147,7 +131,6 @@ export function capitalize(word: string) {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-// A food icon for each category, shown on cards, chips and list sections (Week 11 polish)
 export const CATEGORY_EMOJI: Record<Category, string> = {
   produce: "🥬",
   dairy: "🥛",
@@ -160,7 +143,6 @@ export const CATEGORY_EMOJI: Record<Category, string> = {
   other: "🛒",
 };
 
-// "produce" -> "🥬 Produce"
 export function categoryLabel(category: Category) {
   return `${CATEGORY_EMOJI[category]} ${capitalize(category)}`;
 }

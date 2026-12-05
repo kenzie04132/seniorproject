@@ -1,6 +1,3 @@
-// Unit tests for the Week 9 waste-reduction matching (src/lib/matching.ts).
-// Run them with:  npm test
-
 import { describe, expect, it } from "@jest/globals";
 import {
   byBestMatch,
@@ -17,7 +14,7 @@ const recipe = { id: "1", name: "Chicken Stir Fry", thumbnail: "" };
 
 describe("urgencyPoints", () => {
   it("gives the most points to food expiring today or tomorrow", () => {
-    expect(urgencyPoints(-2)).toBe(5); // already expired
+    expect(urgencyPoints(-2)).toBe(5);
     expect(urgencyPoints(0)).toBe(5);
     expect(urgencyPoints(1)).toBe(5);
   });
@@ -44,7 +41,7 @@ describe("simplifyName", () => {
   it("drops describing words like lean or fresh at the start", () => {
     expect(simplifyName("Lean Minced Beef")).toBe("minced beef");
     expect(simplifyName("Extra Virgin Olive Oil")).toBe("olive oil");
-    expect(simplifyName("Fresh")).toBe("fresh"); // a one-word name is kept
+    expect(simplifyName("Fresh")).toBe("fresh");
   });
 
   it("leaves words ending in ss alone", () => {
@@ -108,7 +105,6 @@ describe("recipeDifficulty", () => {
 
 describe("scoreRecipe", () => {
   it("adds urgency points and a coverage bonus", () => {
-    // chicken expires today (5 points), have 1 of 2 ingredients (+1.5)
     const result = scoreRecipe(
       recipe,
       [{ name: "chicken", daysLeft: 0 }],
@@ -146,7 +142,6 @@ describe("scoreRecipe", () => {
 });
 
 describe("byBestMatch", () => {
-  // A ranked recipe with just the fields the sort looks at
   const make = (name: string, score: number, have: number, total: number, area: string | null = null) => ({
     ...scoreRecipe({ id: name, name, thumbnail: "" }, [], [], [], area),
     score,

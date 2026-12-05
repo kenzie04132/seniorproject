@@ -27,11 +27,9 @@ export default function PantryScreen() {
   const { items, loading, error } = usePantryItems(user?.uid);
   const [filter, setFilter] = useState<Category | 'all'>('all');
 
-  // Only show chips for categories that are actually in the pantry
   const usedCategories = CATEGORIES.filter((c) => items.some((item) => item.category === c));
   const visibleItems = filter === 'all' ? items : items.filter((item) => item.category === filter);
 
-  // Summary at the top: how much needs using up soon
   const days = items.map((item) => daysUntil(item.expirationDate));
   const expired = days.filter((d) => d !== null && d < 0).length;
   const soon = days.filter((d) => d !== null && d >= 0 && d <= 7).length;
@@ -107,7 +105,6 @@ function FilterChip({ label, selected, onPress }: { label: string; selected: boo
   );
 }
 
-// One number in the summary row, e.g. "4 expiring this week"
 function SummaryStat({ value, label, color }: { value: number; label: string; color: string }) {
   return (
     <ThemedView type="backgroundElement" style={styles.stat}>
@@ -119,8 +116,6 @@ function SummaryStat({ value, label, color }: { value: number; label: string; co
   );
 }
 
-// One pantry item. Tap it to edit or delete.
-// The colored stripe and pill show how soon it expires (red, orange, or gray).
 function ItemCard({ item }: { item: PantryItem }) {
   const days = daysUntil(item.expirationDate);
   const color = expiryColor(days);
@@ -159,7 +154,6 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: MaxContentWidth,
-    // On web the tab bar sits at the top of the page, so leave room for it
     paddingTop: Platform.OS === 'web' ? Spacing.six + Spacing.three : 0,
   },
   header: {

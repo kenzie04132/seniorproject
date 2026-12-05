@@ -1,6 +1,3 @@
-// Unit tests for the Week 11 dietary filters (src/lib/dietary.ts).
-// Run them with:  npm test
-
 import { describe, expect, it } from "@jest/globals";
 import { dietProblems, fitsDiets, ingredientFits } from "../dietary";
 

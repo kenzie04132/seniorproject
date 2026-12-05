@@ -26,9 +26,6 @@ const EMPTY_ROWS: IngredientRow[] = [
   { measure: '', name: '' },
 ];
 
-// Add (or edit) one of your own recipes: a family recipe typed in, or one from a website.
-// /my-recipe-form           -> add a new recipe
-// /my-recipe-form?id=my-abc -> edit that recipe
 export default function MyRecipeFormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEditing = !!id;
@@ -47,7 +44,6 @@ export default function MyRecipeFormScreen() {
   const [loading, setLoading] = useState(isEditing);
   const [saving, setSaving] = useState(false);
 
-  // When editing, fill in the form
   useEffect(() => {
     if (!user || !id) return;
     getMyRecipe(user.uid, toFirestoreId(id))
@@ -68,7 +64,6 @@ export default function MyRecipeFormScreen() {
     setIngredients(ingredients.map((row, i) => (i === index ? { ...row, ...changes } : row)));
   }
 
-  // Split a pasted ingredient list into rows, replacing the empty rows
   function handlePaste() {
     const rows = parseIngredientLines(pasteText);
     if (rows.length === 0) return;
@@ -78,7 +73,6 @@ export default function MyRecipeFormScreen() {
     setPasteOpen(false);
   }
 
-  // Clean up pasted instructions (removes "1.", "Step 1" and blank lines) and add them to the steps box
   function handlePasteSteps() {
     const steps = parseStepLines(stepsPasteText);
     if (steps.length === 0) return;
@@ -152,7 +146,6 @@ export default function MyRecipeFormScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             These are matched with your pantry and can go on your shopping list.
           </ThemedText>
-          {/* Copy the ingredient list from a recipe website and paste it here */}
           {pasteOpen ? (
             <View style={styles.pasteBox}>
               <TextInput
